@@ -4,7 +4,7 @@ Tienda web de cartas Pokémon desarrollada con React y Vite. El frontend consume
 
 ## Enlaces
 
-- **Tienda:** https://swamper-tcg-v2.vercel.app/
+- **Tienda:** [https://swamper-tcg-v2.vercel.app/](https://swamper-tcg-react-v2.vercel.app/)
 - **API:** https://swampertcg-backend-1.onrender.com
 - **Documentación de la API:** https://swampertcg-backend-1.onrender.com/swagger-ui/index.html
 
