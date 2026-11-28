@@ -38,3 +38,12 @@ Conserva otros orígenes que ya uses al actualizar esa variable.
 
 - El modelo publicado de productos no incluye un campo de imagen; el frontend conserva las imágenes locales del catálogo cuando encuentra coincidencia.
 - El backend no publica un endpoint POST para crear ventas. El carrito sigue funcionando en el navegador, pero finalizar compra no registra la orden ni descuenta stock.
+## Sitio desplegado en Vercel
+
+https://swamper-tcg-react-v2.vercel.app/
+
+## Integrantes
+
+- Harold Morales
+- Fabricio Canova
+- Alonso Fuentes
