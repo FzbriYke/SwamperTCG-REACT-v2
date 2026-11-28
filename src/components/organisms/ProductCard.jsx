@@ -18,6 +18,8 @@ function ProductCard({ product }) {
          description={product.description}
          price={product.price}
        />
+       {product.categorias?.length > 0 && <div className="small text-muted mb-2">Categoría: {product.categorias.join(', ')}</div>}
+       <div className="small text-muted mb-3">{product.stock > 0 ? `Stock: ${product.stock}` : 'Agotado'}</div>
        <Button variant="primary" className="w-100" onClick={() => navigate(`/products/${product.id}`)}>
          Ver detalles
        </Button>

@@ -20,9 +20,8 @@ const mapProduct = (product, previous = null) => {
     idioma: product.idioma || '',
     estado: product.estado || '',
     destacada: Boolean(product.destacada),
-    // The published Producto model has no image field, so keep the matching
-    // bundled image when one exists and use the catalog icon for new records.
-    image: existing?.image || '/imagenes/iconoTcgmatch.png',
+    image: product.imageUrl || existing?.image || '/imagenes/iconoTcgmatch.png',
+    categorias: product.categorias || existing?.categorias || [],
   };
 };
 
@@ -45,8 +44,40 @@ export function ProductsProvider({ children }) {
     setLoading(true);
     setError('');
     try {
-      const response = await apiRequest('/api/productos');
-      setProducts(getEmbeddedItems(response).map((product) => mapProduct(product)));
+      const [productResult, imageResult, categoryResult] = await Promise.allSettled([
+        apiRequest('/api/productos'),
+        apiRequest('/api/imagenes'),
+        apiRequest('/api/producto-categorias'),
+      ]);
+      if (productResult.status === 'rejected') throw productResult.reason;
+
+      const imagesByProduct = new Map();
+      if (imageResult.status === 'fulfilled') {
+        getEmbeddedItems(imageResult.value)
+          .sort((a, b) => Number(a.orden || 0) - Number(b.orden || 0))
+          .forEach((image) => {
+            const productId = Number(image.producto?.id ?? image.productoId);
+            if (productId && !imagesByProduct.has(productId)) imagesByProduct.set(productId, image.url);
+          });
+      }
+      const categoriesByProduct = new Map();
+      if (categoryResult.status === 'fulfilled') {
+        getEmbeddedItems(categoryResult.value).forEach((relation) => {
+          const productId = Number(relation.producto?.id ?? relation.productoId);
+          const category = relation.categoria;
+          if (productId && category) {
+            categoriesByProduct.set(productId, [...(categoriesByProduct.get(productId) || []), category.nombre]);
+          }
+        });
+      }
+      setProducts(getEmbeddedItems(productResult.value).map((product) => {
+        const id = Number(product.id);
+        return mapProduct({
+          ...product,
+          imageUrl: imagesByProduct.get(id),
+          categorias: categoriesByProduct.get(id) || [],
+        });
+      }));
     } catch (requestError) {
       setError(requestError.message);
     } finally {

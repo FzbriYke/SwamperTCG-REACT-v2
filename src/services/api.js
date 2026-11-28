@@ -1,5 +1,14 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://swampertcg-backend.onrender.com')
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://swampertcg-backend-1.onrender.com')
   .replace(/\/+$/, '');
+
+function tokenIsExpired(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Number.isFinite(payload.exp) && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
 
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -10,7 +19,13 @@ export async function apiRequest(path, options = {}) {
   }
 
   const token = localStorage.getItem('swamper_token');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (token && tokenIsExpired(token)) {
+    localStorage.removeItem('swamper_token');
+    localStorage.removeItem('swamper_session');
+    window.dispatchEvent(new Event('swamper:auth-expired'));
+  }
+  const activeToken = localStorage.getItem('swamper_token');
+  if (activeToken) headers.set('Authorization', `Bearer ${activeToken}`);
 
   let response;
   try {
@@ -38,6 +53,11 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && activeToken) {
+      localStorage.removeItem('swamper_token');
+      localStorage.removeItem('swamper_session');
+      window.dispatchEvent(new Event('swamper:auth-expired'));
+    }
     const message = data?.detail || data?.message || data?.error || data?.title;
     throw new Error(message || `La solicitud falló (${response.status}).`);
   }

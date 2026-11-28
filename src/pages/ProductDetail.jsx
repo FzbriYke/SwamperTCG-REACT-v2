@@ -43,6 +43,7 @@ function ProductDetail() {
           <Text variant="h4">${product.price.toLocaleString('es-CL')}</Text>
           <Text variant="p">Idioma: {product.idioma}</Text>
           <Text variant="p">Estado: {product.estado}</Text>
+          {product.categorias?.length > 0 && <Text variant="p">Categorías: {product.categorias.join(', ')}</Text>}
           <Text variant="p">Stock: {product.stock}</Text>
           {enCarrito > 0 && (
             <Text variant="p" className="text-success">

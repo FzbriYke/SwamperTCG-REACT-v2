@@ -59,10 +59,9 @@ function ProductFormModal({ product, onClose, onSave }) {
 
         <Modal.Body>
           <Alert variant="info" className="small">
-            La API publicada todavía no guarda imágenes de productos. Las cartas existentes
-            usarán sus imágenes locales; las nuevas mostrarán el ícono del catálogo.
-          </Alert>
-          <FormField
+            La imagen se administra desde la pestaña Imágenes. El backend guarda una URL pública y no carga archivos directamente.
+        </Alert>  
+	<FormField
             label="Nombre"
             name="name"
             value={values.name}

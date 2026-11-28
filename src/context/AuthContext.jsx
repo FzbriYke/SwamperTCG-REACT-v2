@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -21,6 +21,16 @@ const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readSession);
+
+  useEffect(() => {
+    const expireSession = () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      setUser(null);
+    };
+    window.addEventListener('swamper:auth-expired', expireSession);
+    return () => window.removeEventListener('swamper:auth-expired', expireSession);
+  }, []);
 
   const startSession = (response, name = '') => {
     const token = response?.token;

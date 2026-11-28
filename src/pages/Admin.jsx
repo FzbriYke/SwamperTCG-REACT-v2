@@ -32,6 +32,14 @@ function Admin() {
   const [users, setUsers] = useState([]);
   const [usersError, setUsersError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [images, setImages] = useState([]);
+  const [relations, setRelations] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [categoryName, setCategoryName] = useState('');
+  const [imageForm, setImageForm] = useState({ productoId: '', url: '', orden: '0' });
+  const [relationForm, setRelationForm] = useState({ productoId: '', categoriaId: '' });
+  const [adminDataError, setAdminDataError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -42,8 +50,96 @@ function Admin() {
       .catch((requestError) => {
         if (active) setUsersError(requestError.message);
       });
+    Promise.allSettled([
+      apiRequest('/api/categorias'), apiRequest('/api/imagenes'),
+      apiRequest('/api/producto-categorias'), apiRequest('/api/ventas'),
+    ]).then((results) => {
+      if (!active) return;
+      const [cats, imgs, rels, orders] = results;
+      if (cats.status === 'fulfilled') setCategories(getEmbeddedItems(cats.value));
+      if (imgs.status === 'fulfilled') setImages(getEmbeddedItems(imgs.value));
+      if (rels.status === 'fulfilled') setRelations(getEmbeddedItems(rels.value));
+      if (orders.status === 'fulfilled') setSales(getEmbeddedItems(orders.value));
+      const failed = results.filter((result) => result.status === 'rejected');
+      if (failed.length) setAdminDataError(`Algunas secciones no pudieron cargarse: ${failed.map((r) => r.reason.message).join(' · ')}`);
+    });
     return () => { active = false; };
   }, []);
+
+  const reportAction = async (action) => {
+    setActionError('');
+    try { await action(); }
+    catch (requestError) { setActionError(requestError.message); }
+  };
+
+  const saveCategory = async (event) => {
+    event.preventDefault();
+    await reportAction(async () => {
+      const created = await apiRequest('/api/categorias', { method: 'POST', body: { nombre: categoryName.trim() } });
+      setCategories((items) => [...items, created]); setCategoryName('');
+    });
+  };
+  const editCategory = async (category) => {
+    const nombre = window.prompt('Nombre de la categoría:', category.nombre);
+    if (!nombre?.trim()) return;
+    await reportAction(async () => {
+      const updated = await apiRequest(`/api/categorias/${category.id}`, { method: 'PUT', body: { nombre: nombre.trim() } });
+      setCategories((items) => items.map((item) => item.id === category.id ? updated : item));
+    });
+  };
+  const deleteCategory = async (category) => {
+    if (!window.confirm(`¿Eliminar la categoría “${category.nombre}”?`)) return;
+    await reportAction(async () => {
+      await apiRequest(`/api/categorias/${category.id}`, { method: 'DELETE' });
+      setCategories((items) => items.filter((item) => item.id !== category.id));
+    });
+  };
+  const saveImage = async (event) => {
+    event.preventDefault();
+    await reportAction(async () => {
+      const created = await apiRequest('/api/imagenes', {
+        method: 'POST', body: { url: imageForm.url.trim(), orden: Number(imageForm.orden), producto: { id: Number(imageForm.productoId) } },
+      });
+      setImages((items) => [...items, created]); setImageForm({ productoId: '', url: '', orden: '0' });
+      await refreshProducts();
+    });
+  };
+  const editImage = async (image) => {
+    const url = window.prompt('URL pública de la imagen:', image.url);
+    if (!url?.trim()) return;
+    await reportAction(async () => {
+      const updated = await apiRequest(`/api/imagenes/${image.id}`, { method: 'PUT', body: { url: url.trim(), orden: image.orden || 0, producto: { id: image.producto?.id } } });
+      setImages((items) => items.map((item) => item.id === image.id ? updated : item));
+      await refreshProducts();
+    });
+  };
+  const deleteImage = async (image) => {
+    if (!window.confirm('¿Eliminar esta referencia de imagen?')) return;
+    await reportAction(async () => {
+      await apiRequest(`/api/imagenes/${image.id}`, { method: 'DELETE' });
+      setImages((items) => items.filter((item) => item.id !== image.id)); await refreshProducts();
+    });
+  };
+  const saveRelation = async (event) => {
+    event.preventDefault();
+    await reportAction(async () => {
+      const created = await apiRequest('/api/producto-categorias', { method: 'POST', body: { productoId: Number(relationForm.productoId), categoriaId: Number(relationForm.categoriaId) } });
+      setRelations((items) => [...items, created]); setRelationForm({ productoId: '', categoriaId: '' });
+    });
+  };
+  const deleteRelation = async (relation) => {
+    await reportAction(async () => {
+      await apiRequest(`/api/producto-categorias/${relation.id}`, { method: 'DELETE' });
+      setRelations((items) => items.filter((item) => item.id !== relation.id));
+      await refreshProducts();
+    });
+  };
+  const updateSaleStatus = async (sale, estado) => {
+    await reportAction(async () => {
+      const updated = await apiRequest(`/api/ventas/${sale.id}/estado`, { method: 'PATCH', body: { estado } });
+      setSales((items) => items.map((item) => item.id === sale.id ? updated : item));
+    });
+  };
 
   const handleLogout = () => {
     logout();
@@ -145,6 +241,7 @@ function Admin() {
 
       {error && <Alert variant="danger">No se pudieron cargar los productos: {error}</Alert>}
       {actionError && <Alert variant="danger" onClose={() => setActionError('')} dismissible>{actionError}</Alert>}
+      {adminDataError && <Alert variant="warning" onClose={() => setAdminDataError('')} dismissible>{adminDataError}</Alert>}
 
       <Row xs={1} sm={2} lg={3} className="g-3 mb-4">
         {stats.map((s) => (
@@ -276,6 +373,69 @@ function Admin() {
                 No hay productos que coincidan con la búsqueda.
               </p>
             )}
+          </Card>
+        </Tab>
+
+        <Tab eventKey="categorias" title={`Categorías (${categories.length})`}>
+          <Card className="p-3 shadow-sm mb-3">
+            <h2 className="h5">Administrar categorías</h2>
+            <Form onSubmit={saveCategory} className="d-flex gap-2 mb-3">
+              <Form.Control required value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nombre de categoría" />
+              <Button type="submit"><Plus /> Crear</Button>
+            </Form>
+            <Table responsive hover className="mb-0"><thead><tr><th>ID</th><th>Categoría</th><th>Acciones</th></tr></thead>
+              <tbody>{categories.map((category) => <tr key={category.id}><td>{category.id}</td><td>{category.nombre}</td><td className="text-nowrap">
+                <Button size="sm" variant="outline-primary" className="me-2" onClick={() => editCategory(category)}>Editar</Button>
+                <Button size="sm" variant="outline-danger" onClick={() => deleteCategory(category)}>Eliminar</Button>
+              </td></tr>)}</tbody>
+            </Table>
+          </Card>
+          <Card className="p-3 shadow-sm">
+            <h2 className="h5">Asignar categorías a productos</h2>
+            <Form onSubmit={saveRelation} className="d-flex flex-column flex-md-row gap-2 mb-3">
+              <Form.Select required value={relationForm.productoId} onChange={(e) => setRelationForm({ ...relationForm, productoId: e.target.value })}>
+                <option value="">Selecciona producto…</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+              </Form.Select>
+              <Form.Select required value={relationForm.categoriaId} onChange={(e) => setRelationForm({ ...relationForm, categoriaId: e.target.value })}>
+                <option value="">Selecciona categoría…</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
+              </Form.Select>
+              <Button type="submit">Asignar</Button>
+            </Form>
+            {relations.map((relation) => <div key={relation.id} className="d-flex justify-content-between border-bottom py-2">
+              <span>{relation.producto?.nombre || `Producto #${relation.producto?.id}`} — {relation.categoria?.nombre || `Categoría #${relation.categoria?.id}`}</span>
+              <Button size="sm" variant="outline-danger" onClick={() => deleteRelation(relation)}>Quitar</Button>
+            </div>)}
+          </Card>
+        </Tab>
+
+        <Tab eventKey="imagenes" title={`Imágenes (${images.length})`}>
+          <Card className="p-3 shadow-sm">
+            <h2 className="h5">Imágenes del catálogo</h2>
+            <Alert variant="info">El backend guarda una URL pública de imagen; no sube archivos. Usa una URL accesible desde el navegador.</Alert>
+            <Form onSubmit={saveImage} className="mb-4">
+              <Row className="g-2 align-items-end">
+                <Col md={4}><Form.Group><Form.Label>Producto</Form.Label><Form.Select required value={imageForm.productoId} onChange={(e) => setImageForm({ ...imageForm, productoId: e.target.value })}><option value="">Selecciona…</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</Form.Select></Form.Group></Col>
+                <Col md={6}><Form.Group><Form.Label>URL de imagen</Form.Label><Form.Control required type="url" value={imageForm.url} onChange={(e) => setImageForm({ ...imageForm, url: e.target.value })} placeholder="https://…" /></Form.Group></Col>
+                <Col md={1}><Form.Group><Form.Label>Orden</Form.Label><Form.Control type="number" min="0" value={imageForm.orden} onChange={(e) => setImageForm({ ...imageForm, orden: e.target.value })} /></Form.Group></Col>
+                <Col md={1}><Button type="submit" className="w-100">+</Button></Col>
+              </Row>
+            </Form>
+            <Table responsive hover className="mb-0"><thead><tr><th>Vista</th><th>Producto</th><th>Orden</th><th>URL</th><th>Acciones</th></tr></thead>
+              <tbody>{images.map((image) => <tr key={image.id}><td><img src={image.url} alt="" style={{ width: 48, height: 64, objectFit: 'cover' }} /></td><td>{image.producto?.nombre || `#${image.producto?.id}`}</td><td>{image.orden}</td><td className="text-break">{image.url}</td><td className="text-nowrap"><Button size="sm" variant="outline-primary" className="me-2" onClick={() => editImage(image)}>URL</Button><Button size="sm" variant="outline-danger" onClick={() => deleteImage(image)}>Eliminar</Button></td></tr>)}</tbody>
+            </Table>
+          </Card>
+        </Tab>
+
+        <Tab eventKey="ventas" title={`Ventas (${sales.length})`}>
+          <Card className="p-3 shadow-sm">
+            <h2 className="h5">Pedidos y estados</h2>
+            <p className="text-muted small">Al cancelar, el backend devuelve el stock asociado. Las transiciones inválidas se rechazan.</p>
+            <Table responsive hover className="align-middle mb-0"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Pago</th><th>Envío</th><th>Estado</th></tr></thead>
+              <tbody>{sales.map((sale) => <tr key={sale.id}><td>#{sale.id}</td><td>{sale.fecha ? new Date(sale.fecha).toLocaleString('es-CL') : '-'}</td><td>{sale.usuario?.correo || sale.usuario?.nombre || '-'}</td><td>${Number(sale.total || 0).toLocaleString('es-CL')}</td><td>{sale.metodoPago?.nombre || '-'}</td><td>{sale.metodoEnvio?.nombre || '-'}</td><td><Form.Select size="sm" value={sale.estado || 'PENDIENTE'} onChange={(e) => updateSaleStatus(sale, e.target.value)} aria-label={`Estado del pedido ${sale.id}`}>
+                {['PENDIENTE', 'PAGADA', 'ENVIADA', 'ENTREGADA', 'CANCELADA'].map((status) => <option key={status} value={status}>{status}</option>)}
+              </Form.Select></td></tr>)}</tbody>
+            </Table>
+            {!sales.length && <p className="text-muted text-center mb-0">Aún no hay pedidos.</p>}
           </Card>
         </Tab>
 
