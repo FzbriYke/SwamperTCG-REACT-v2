@@ -1,24 +1,16 @@
-import { useState } from 'react';
-import { Container, Button, Card, Row, Col, Table, Form, Badge, Tabs, Tab } from 'react-bootstrap';
+import { useEffect, useState } from 'react';
+import { Container, Button, Card, Row, Col, Table, Form, Badge, Tabs, Tab, Alert, Spinner } from 'react-bootstrap';
 import { Plus, Dash, Pencil, Trash } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductsContext';
 import ProductFormModal from '../components/organisms/ProductFormModal';
+import { apiRequest, getEmbeddedItems } from '../services/api';
 
 const LOW_STOCK = 2;
 
 const normalize = (text) =>
   text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-const getUsers = () => {
-  try {
-    const raw = localStorage.getItem('swamper_users');
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-};
 
 const stockBadge = (stock) => {
   if (stock === undefined) return <Badge bg="secondary">Sin datos</Badge>;
@@ -29,7 +21,7 @@ const stockBadge = (stock) => {
 
 function Admin() {
   const { user, logout } = useAuth();
-  const { products, addProduct, updateProduct, deleteProduct, adjustStock, resetProducts } =
+  const { products, loading, error, addProduct, updateProduct, deleteProduct, adjustStock } =
     useProducts();
   const navigate = useNavigate();
 
@@ -37,7 +29,21 @@ function Admin() {
   const [stockFilter, setStockFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const users = getUsers();
+  const [users, setUsers] = useState([]);
+  const [usersError, setUsersError] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiRequest('/api/usuarios')
+      .then((response) => {
+        if (active) setUsers(getEmbeddedItems(response));
+      })
+      .catch((requestError) => {
+        if (active) setUsersError(requestError.message);
+      });
+    return () => { active = false; };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -54,21 +60,43 @@ function Admin() {
     setFormOpen(true);
   };
 
-  const handleSave = (data) => {
-    if (editing) updateProduct(editing.id, data);
-    else addProduct({ ...data, destacada: false });
-    setFormOpen(false);
-  };
-
-  const handleDelete = (p) => {
-    if (window.confirm(`¿Eliminar "${p.name}"? Esta acción no se puede deshacer.`)) {
-      deleteProduct(p.id);
+  const handleSave = async (data) => {
+    setActionError('');
+    try {
+      if (editing) await updateProduct(editing.id, data);
+      else await addProduct({ ...data, destacada: false });
+      setFormOpen(false);
+    } catch (requestError) {
+      setActionError(requestError.message);
     }
   };
 
-  const handleReset = () => {
-    if (window.confirm('¿Restaurar los productos originales? Se perderán todos los cambios.')) {
-      resetProducts();
+  const handleDelete = async (p) => {
+    if (window.confirm(`¿Eliminar "${p.name}"? Esta acción no se puede deshacer.`)) {
+      setActionError('');
+      try {
+        await deleteProduct(p.id);
+      } catch (requestError) {
+        setActionError(requestError.message);
+      }
+    }
+  };
+
+  const handleStockChange = async (id, delta) => {
+    setActionError('');
+    try {
+      await adjustStock(id, delta);
+    } catch (requestError) {
+      setActionError(requestError.message);
+    }
+  };
+
+  const handleFeaturedChange = async (id, destacada) => {
+    setActionError('');
+    try {
+      await updateProduct(id, { destacada });
+    } catch (requestError) {
+      setActionError(requestError.message);
     }
   };
 
@@ -115,6 +143,9 @@ function Admin() {
         </Button>
       </div>
 
+      {error && <Alert variant="danger">No se pudieron cargar los productos: {error}</Alert>}
+      {actionError && <Alert variant="danger" onClose={() => setActionError('')} dismissible>{actionError}</Alert>}
+
       <Row xs={1} sm={2} lg={3} className="g-3 mb-4">
         {stats.map((s) => (
           <Col key={s.label}>
@@ -155,12 +186,10 @@ function Admin() {
                 <Button className="flex-fill" onClick={openNew}>
                   <Plus /> Nuevo producto
                 </Button>
-                <Button variant="outline-secondary" onClick={handleReset}>
-                  Restaurar originales
-                </Button>
               </Col>
             </Row>
 
+            {loading && <div className="text-center py-3"><Spinner animation="border" size="sm" /> Cargando productos…</div>}
             <p className="text-muted small">
               Mostrando {filtered.length} de {products.length} productos
             </p>
@@ -191,7 +220,7 @@ function Admin() {
                       <Button
                         size="sm"
                         variant="outline-secondary"
-                        onClick={() => adjustStock(p.id, -1)}
+                        onClick={() => handleStockChange(p.id, -1)}
                         disabled={(p.stock ?? 0) === 0}
                         aria-label={`Quitar una unidad de ${p.name}`}
                       >
@@ -201,7 +230,7 @@ function Admin() {
                       <Button
                         size="sm"
                         variant="outline-secondary"
-                        onClick={() => adjustStock(p.id, 1)}
+                        onClick={() => handleStockChange(p.id, 1)}
                         aria-label={`Agregar una unidad de ${p.name}`}
                       >
                         <Plus />
@@ -214,7 +243,7 @@ function Admin() {
                         id={`featured-${p.id}`}
                         className="d-inline-block"
                         checked={!!p.destacada}
-                        onChange={(e) => updateProduct(p.id, { destacada: e.target.checked })}
+                        onChange={(e) => handleFeaturedChange(p.id, e.target.checked)}
                         aria-label={`Destacar ${p.name} en el inicio`}
                       />
                     </td>
@@ -252,6 +281,7 @@ function Admin() {
 
         <Tab eventKey="usuarios" title={`Usuarios (${users.length})`}>
           <Card className="p-3 shadow-sm">
+            {usersError && <Alert variant="danger">No se pudieron cargar los usuarios: {usersError}</Alert>}
             {users.length === 0 ? (
               <p className="text-center text-muted mb-0">Todavía no hay usuarios registrados.</p>
             ) : (
@@ -260,15 +290,15 @@ function Admin() {
                   <tr>
                     <th>Nombre</th>
                     <th>Correo</th>
-                    <th>Registro</th>
+                    <th>Rol</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((u) => (
                     <tr key={u.id}>
-                      <td>{u.name}</td>
-                      <td>{u.email}</td>
-                      <td>{new Date(u.createdAt).toLocaleDateString('es-CL')}</td>
+                      <td>{u.nombre}</td>
+                      <td>{u.correo}</td>
+                      <td>{u.rol?.nombre || '-'}</td>
                     </tr>
                   ))}
                 </tbody>

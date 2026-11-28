@@ -11,7 +11,7 @@ function NavBar() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { totalItems } = useCarrito();
-  const profilePath = user?.role === 'admin' ? '/admin' : '/perfil';
+  const profilePath = String(user?.role).toLowerCase() === 'admin' ? '/admin' : '/perfil';
 
   const handleSubmit = (e) => {
     e.preventDefault();

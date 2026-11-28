@@ -1,4 +1,4 @@
-import { Container, Row, Col, Card, Button } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Alert, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Pagination } from 'swiper/modules';
@@ -11,7 +11,7 @@ import 'swiper/css/pagination';
 import '../styles/pages/Home.css';
 
 function Home() {
-  const { products } = useProducts();
+  const { products, loading, error } = useProducts();
   const destacadas = products.filter((p) => p.destacada);
 
   return (
@@ -29,6 +29,9 @@ function Home() {
       </Card>
 
       <h2 className="text-center fw-bold mt-5 mb-3">Cartas destacadas</h2>
+
+      {loading && <div className="text-center py-3"><Spinner animation="border" size="sm" /> Cargando catálogo…</div>}
+      {error && <Alert variant="danger">No se pudo cargar el catálogo: {error}</Alert>}
 
       <Swiper
         key={destacadas.map((p) => p.id).join('-')}

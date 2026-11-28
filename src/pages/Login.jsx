@@ -15,10 +15,8 @@ function Login() {
   const [showPass, setShowPass] = useState(false);
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
-  const isAdminUser = values.email.trim().toLowerCase() === 'admin';
-  
   const errors = {
-    email: isAdminUser ? '' : validateEmail(values.email),
+    email: validateEmail(values.email),
     password: values.password ? '' : 'La contraseña es obligatoria.',
   };
   
@@ -55,7 +53,7 @@ function Login() {
 
         <Form noValidate onSubmit={handleSubmit}>
           <FormField
-            label="Correo electrónico o usuario"
+            label="Correo electrónico"
             name="email"
             type="text"
             value={values.email}

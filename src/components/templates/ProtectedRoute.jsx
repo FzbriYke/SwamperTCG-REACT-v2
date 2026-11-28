@@ -9,7 +9,7 @@ function ProtectedRoute({ children, adminOnly = false }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  if (adminOnly && user.role !== 'admin') {
+  if (adminOnly && String(user.role).toLowerCase() !== 'admin') {
     return <Navigate to="/" replace />;
   }
 

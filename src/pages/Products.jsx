@@ -1,4 +1,4 @@
-import { Container, Pagination } from 'react-bootstrap';
+import { Container, Pagination, Alert, Spinner } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '../context/ProductsContext';
 import ProductCard from '../components/organisms/ProductCard';
@@ -6,7 +6,7 @@ import '../styles/pages/Products.css';
 
 
 function Products() {
-  const { products } = useProducts();
+  const { products, loading, error } = useProducts();
   const PER_PAGE = 10;
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
@@ -31,6 +31,8 @@ function Products() {
   };
  return (
    <Container className="my-5">
+    {loading && <div className="text-center py-4"><Spinner animation="border" /> <span className="ms-2">Cargando catálogo…</span></div>}
+    {error && <Alert variant="danger">No se pudo cargar el catálogo: {error}</Alert>}
     <div className="cards-grid">
       {visibleProducts.map((product) => (
         <ProductCard key={product.id} product={product} />

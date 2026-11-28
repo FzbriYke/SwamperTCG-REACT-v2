@@ -1,27 +1,40 @@
-# React + Vite
+# SwamperTCG React
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend React + Vite conectado al backend publicado en Render.
 
-Currently, two official plugins are available:
+## Configuración
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+La API por defecto es `https://swampertcg-backend.onrender.com`. Si necesitas cambiarla, crea `.env.local` junto a `package.json`:
 
-## React Compiler
+```env
+VITE_API_URL=https://swampertcg-backend.onrender.com
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Para ejecutar en local:
 
-## Expanding the ESLint configuration
+```bash
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Integración disponible
 
+- Registro e inicio de sesión con `POST /api/auth/register` y `POST /api/auth/login`.
+- El token JWT se guarda en el navegador y se envía como `Authorization: Bearer <token>`.
+- Catálogo desde `GET /api/productos`, incluyendo respuestas HATEOAS.
+- Administración de productos y usuarios mediante los endpoints protegidos del backend.
 
+## Configuración CORS en Render
 
-HAROLD MORALES
+En las variables de entorno del backend, configura `CORS_ORIGINS` con los orígenes autorizados separados por coma. Incluye el dominio de Vercel y el origen local:
 
-FABRICIO CANOVA
+```text
+https://swamper-tcg-react-v2.vercel.app,http://localhost:5173
+```
 
-ALONSO FUENTES
+Conserva otros orígenes que ya uses al actualizar esa variable.
 
+## Limitaciones del backend actual
 
-link de Vercel: https://swamper-tcg-react-v2.vercel.app/
+- El modelo publicado de productos no incluye un campo de imagen; el frontend conserva las imágenes locales del catálogo cuando encuentra coincidencia.
+- El backend no publica un endpoint POST para crear ventas. El carrito sigue funcionando en el navegador, pero finalizar compra no registra la orden ni descuenta stock.

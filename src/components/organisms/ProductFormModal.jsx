@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Modal, Form, Button, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Button, Row, Col, Alert } from 'react-bootstrap';
 import FormField from '../molecules/FormField';
 import { validateProduct, IDIOMAS, ESTADOS } from '../../utils/productValidators';
 
 const EMPTY = {
-  name: '', description: '', price: '', stock: '', idioma: '', estado: '', image: '',
+  name: '', description: '', price: '', stock: '', idioma: '', estado: '',
 };
 
 const fromProduct = (p) => ({
@@ -14,7 +14,6 @@ const fromProduct = (p) => ({
   stock: p.stock === undefined ? '' : String(p.stock),
   idioma: p.idioma ?? '',
   estado: p.estado ?? '',
-  image: p.image,
 });
 
 const SELECTS = [
@@ -35,8 +34,7 @@ function ProductFormModal({ product, onClose, onSave }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setTouched({
-      name: true, description: true, price: true, stock: true,
-      idioma: true, estado: true, image: true,
+      name: true, description: true, price: true, stock: true, idioma: true, estado: true,
     });
     if (hasErrors) return;
 
@@ -47,11 +45,8 @@ function ProductFormModal({ product, onClose, onSave }) {
       stock: Number(values.stock),
       idioma: values.idioma,
       estado: values.estado,
-      image: values.image.trim(),
     });
   };
-
-  const showPreview = values.image.trim() && !errors.image;
 
   return (
     <Modal show onHide={onClose} backdrop="static" centered>
@@ -63,6 +58,10 @@ function ProductFormModal({ product, onClose, onSave }) {
         </Modal.Header>
 
         <Modal.Body>
+          <Alert variant="info" className="small">
+            La API publicada todavía no guarda imágenes de productos. Las cartas existentes
+            usarán sus imágenes locales; las nuevas mostrarán el ícono del catálogo.
+          </Alert>
           <FormField
             label="Nombre"
             name="name"
@@ -135,27 +134,6 @@ function ProductFormModal({ product, onClose, onSave }) {
             ))}
           </Row>
 
-          <FormField
-            label="Imagen"
-            name="image"
-            value={values.image}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={errors.image}
-            touched={touched.image}
-            hint="Ruta de un archivo de la carpeta public, por ejemplo /imagenes/cartas/charizard.jpg"
-          />
-
-          {showPreview && (
-            <img
-              key={values.image}
-              src={values.image.trim()}
-              alt="Vista previa"
-              height="140"
-              className="rounded border"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            />
-          )}
         </Modal.Body>
 
         <Modal.Footer>

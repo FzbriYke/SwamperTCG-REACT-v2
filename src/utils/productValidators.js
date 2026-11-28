@@ -25,9 +25,5 @@ export const validateProduct = (v) => {
   if (!IDIOMAS.includes(v.idioma)) errors.idioma = 'Selecciona un idioma.';
   if (!ESTADOS.includes(v.estado)) errors.estado = 'Selecciona un estado.';
 
-  if (!/^(\/|https?:\/\/)\S+$/.test(v.image.trim())) {
-    errors.image = 'Ingresa una ruta que empiece con / o un enlace https://.';
-  }
-
   return errors;
 };

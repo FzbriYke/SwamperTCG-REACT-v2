@@ -1,82 +1,79 @@
 import { createContext, useContext, useState } from 'react';
+import { apiRequest } from '../services/api';
 
 const AuthContext = createContext(null);
-
-const USERS_KEY = 'swamper_users';
 const SESSION_KEY = 'swamper_session';
-const ADMIN = { username: 'admin', password: 'admin12345678' };
+const TOKEN_KEY = 'swamper_token';
 
-const readJSON = (key, fallback) => {
+const readSession = () => {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
   } catch {
-    return fallback;
+    return null;
   }
 };
 
-const hashPassword = async (password, salt) => {
-  const data = new TextEncoder().encode(salt + password);
-  const buffer = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-};
+const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => readJSON(SESSION_KEY, null));
+  const [user, setUser] = useState(readSession);
 
-  const startSession = (u) => {
-    const session = { id: u.id, name: u.name, email: u.email, role: u.role || 'user' };
+  const startSession = (response, name = '') => {
+    const token = response?.token;
+    if (!token) throw new Error('La API no devolvió un token de acceso.');
+
+    const email = response.correo || '';
+    const session = {
+      id: response.id ?? null,
+      name: name || email || 'Usuario',
+      email,
+      role: normalizeRole(response.rol),
+    };
+
+    localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     setUser(session);
   };
 
   const register = async ({ name, email, password }) => {
-    const users = readJSON(USERS_KEY, []);
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (users.some((u) => u.email === normalizedEmail)) {
-      return { ok: false, error: 'Ya existe una cuenta con este correo.' };
+    try {
+      const response = await apiRequest('/api/auth/register', {
+        method: 'POST',
+        body: {
+          nombre: name.trim(),
+          correo: email.trim().toLowerCase(),
+          password,
+        },
+      });
+      startSession(response, name.trim());
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
     }
-
-    const salt = crypto.randomUUID();
-    const newUser = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      email: normalizedEmail,
-      salt,
-      passwordHash: await hashPassword(password, salt),
-      createdAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
-    startSession(newUser);
-    return { ok: true };
   };
 
   const login = async ({ email, password }) => {
-    const identifier = email.trim().toLowerCase();
-    const genericError = { ok: false, error: 'Correo o contraseña incorrectos.' };
-
-    if (identifier === ADMIN.username) {
-      if (password !== ADMIN.password) return genericError;
-      startSession({ id: 'admin', name: 'Administrador', email: ADMIN.username, role: 'admin' });
+    try {
+      const response = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: {
+          correo: email.trim().toLowerCase(),
+          password,
+        },
+      });
+      startSession(response);
       return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
     }
-
-    const users = readJSON(USERS_KEY, []);
-    const found = users.find((u) => u.email === identifier);
-    if (!found) return genericError;
-
-    const hash = await hashPassword(password, found.salt);
-    if (hash !== found.passwordHash) return genericError;
-
-    startSession(found);
-    return { ok: true };
   };
 
   const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_KEY);
     setUser(null);
   };

@@ -1,4 +1,4 @@
-import { Container, Row, Col } from 'react-bootstrap';
+import { Container, Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProducts } from '../context/ProductsContext';
 import Image from '../components/atoms/Image.jsx';
@@ -10,7 +10,7 @@ import { useCarrito } from '../context/CarritoContext';
 function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products } = useProducts();
+  const { products, loading, error } = useProducts();
   const { agregar, cantidadDe } = useCarrito();
   const product = products.find((p) => p.id === parseInt(id));
   const enCarrito = product ? cantidadDe(product.id) : 0;
@@ -18,7 +18,12 @@ function ProductDetail() {
   if (!product) {
     return (
       <Container className="my-5">
-        <h1>Producto no encontrado</h1>
+        {loading ? <div><Spinner animation="border" /> Cargando producto…</div> : (
+          <>
+            {error && <Alert variant="danger">No se pudo cargar el producto: {error}</Alert>}
+            <h1>Producto no encontrado</h1>
+          </>
+        )}
       </Container>
     );
   }
