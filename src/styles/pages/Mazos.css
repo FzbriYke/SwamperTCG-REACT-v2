@@ -1,0 +1,174 @@
+.album-modal .modal-content {
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+}
+
+.album-modal-header {
+  background: #f5f1e9;
+  border-bottom: 1px solid #ddd5c8;
+}
+
+.album-kicker {
+  color: #8a623d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-bottom: 4px;
+}
+
+.album-add-panel {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  margin-bottom: 22px;
+  padding: 18px;
+}
+
+.album-book {
+  background: linear-gradient(135deg, #563a2c, #79533d);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.08);
+  padding: 18px;
+}
+
+.album-page {
+  background: #edf2f5;
+  border-radius: 12px;
+  min-height: 300px;
+  padding: 18px;
+}
+
+.album-page-heading {
+  border-bottom: 1px solid #cbd5dc;
+  color: #425466;
+  display: flex;
+  font-weight: 700;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+
+.album-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.album-slot {
+  background: #fff;
+  border: 1px solid #d5dde3;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(25, 40, 55, 0.1);
+  min-width: 0;
+  padding: 10px;
+  position: relative;
+}
+
+.album-image-frame {
+  align-items: center;
+  background: #f2f4f6;
+  border: 1px solid #e0e5e9;
+  border-radius: 7px;
+  display: flex;
+  height: 170px;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.album-image-frame img {
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.album-image-frame span {
+  color: #82909b;
+  font-size: 0.85rem;
+}
+
+.album-quantity {
+  background: #0d6efd;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  position: absolute;
+  right: 15px;
+  top: 15px;
+  z-index: 1;
+}
+
+.album-card-name {
+  font-weight: 700;
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+
+.album-card-price {
+  color: #687783;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+
+.album-card-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.album-card-controls .form-control {
+  max-width: 76px;
+}
+
+.album-card-controls .btn {
+  flex: 1;
+}
+
+.album-empty {
+  align-items: center;
+  border: 2px dashed #b9c6cf;
+  box-shadow: none;
+  color: #8a9aa5;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  min-height: 260px;
+}
+
+.album-empty-plus {
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 767px) {
+  .album-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .album-page {
+    padding: 12px;
+  }
+
+  .album-book {
+    padding: 10px;
+  }
+
+  .album-image-frame {
+    height: 135px;
+  }
+
+  .album-empty {
+    min-height: 225px;
+  }
+}
+
+@media (max-width: 480px) {
+  .album-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Badge, Button, Card, Col, Container, Form, Modal,
-  Row, Spinner,
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Container,
+  Form,
+  Modal,
+  Row,
+  Spinner,
 } from 'react-bootstrap';
 import { apiRequest, getEmbeddedItems } from '../services/api';
+import '../styles/pages/Mazos.css';
 
 const emptyForm = { nombre: '', descripcion: '' };
 
@@ -21,13 +30,16 @@ function Mazos() {
   const [mazos, setMazos] = useState([]);
   const [productos, setProductos] = useState([]);
   const [selectedDeck, setSelectedDeck] = useState(null);
+
   const [form, setForm] = useState(emptyForm);
   const [editingDeck, setEditingDeck] = useState(null);
   const [showDeckModal, setShowDeckModal] = useState(false);
+
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [quantityEdits, setQuantityEdits] = useState({});
   const [search, setSearch] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +47,7 @@ function Mazos() {
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
+
     if (!term) return productos;
 
     return productos.filter((product) =>
@@ -69,6 +82,21 @@ function Mazos() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const applyDeckUpdate = (updatedDeck) => {
+    setSelectedDeck(updatedDeck);
+    setMazos((current) =>
+      current.map((deck) => (deck.id === updatedDeck.id ? updatedDeck : deck))
+    );
+    setQuantityEdits(
+      Object.fromEntries(
+        (updatedDeck.cartas || []).map((card) => [
+          card.productoId,
+          String(card.cantidad),
+        ])
+      )
+    );
+  };
 
   const openCreateModal = () => {
     setEditingDeck(null);
@@ -146,7 +174,11 @@ function Mazos() {
     try {
       await apiRequest(`/api/mazos/mias/${deck.id}`, { method: 'DELETE' });
       setMazos((current) => current.filter((item) => item.id !== deck.id));
-      if (selectedDeck?.id === deck.id) setSelectedDeck(null);
+
+      if (selectedDeck?.id === deck.id) {
+        setSelectedDeck(null);
+      }
+
       setNotice('Mazo eliminado.');
     } catch (requestError) {
       setError(requestError.message || 'No se pudo eliminar el mazo.');
@@ -173,18 +205,10 @@ function Mazos() {
         }
       );
 
-      setSelectedDeck(updatedDeck);
-      setQuantityEdits(
-        Object.fromEntries(
-          (updatedDeck.cartas || []).map((card) => [
-            card.productoId,
-            String(card.cantidad),
-          ])
-        )
-      );
+      applyDeckUpdate(updatedDeck);
       setProductId('');
       setQuantity(1);
-      setNotice('Carta agregada al mazo.');
+      setNotice('Carta agregada al álbum.');
     } catch (requestError) {
       setError(requestError.message || 'No se pudo agregar la carta.');
     } finally {
@@ -213,7 +237,7 @@ function Mazos() {
         }
       );
 
-      setSelectedDeck(updatedDeck);
+      applyDeckUpdate(updatedDeck);
       setNotice('Cantidad actualizada.');
     } catch (requestError) {
       setError(requestError.message || 'No se pudo actualizar la cantidad.');
@@ -222,43 +246,48 @@ function Mazos() {
     }
   };
 
-    const removeCard = async (card) => {
+  const removeCard = async (card) => {
     setSaving(true);
     setError('');
     setNotice('');
 
     try {
-        await apiRequest(
+      await apiRequest(
         `/api/mazos/mias/${selectedDeck.id}/cartas/${card.productoId}`,
         { method: 'DELETE' }
-        );
+      );
 
-        const updatedDeck = await apiRequest(
+      // El endpoint responde 204, por eso luego volvemos a cargar el mazo.
+      const updatedDeck = await apiRequest(
         `/api/mazos/mias/${selectedDeck.id}`
-        );
+      );
 
-        setSelectedDeck(updatedDeck);
-        setQuantityEdits(
-        Object.fromEntries(
-            (updatedDeck.cartas || []).map((item) => [
-            item.productoId,
-            String(item.cantidad),
-            ])
-        )
-        );
-        setNotice('Carta quitada del mazo.');
+      applyDeckUpdate(updatedDeck);
+      setNotice('Carta quitada del álbum.');
     } catch (requestError) {
-        setError(requestError.message || 'No se pudo quitar la carta.');
+      setError(requestError.message || 'No se pudo quitar la carta.');
     } finally {
-        setSaving(false);
+      setSaving(false);
     }
-    };
+  };
 
   const totalCards = (deck) =>
     (deck.cartas || []).reduce(
       (total, card) => total + Number(card.cantidad || 0),
       0
     );
+
+  const albumSlots = selectedDeck
+    ? Array.from(
+        {
+          length: Math.max(
+            9,
+            Math.ceil((selectedDeck.cartas?.length || 0) / 9) * 9
+          ),
+        },
+        (_, index) => selectedDeck.cartas?.[index] || null
+      )
+    : [];
 
   return (
     <Container className="my-5">
@@ -277,6 +306,7 @@ function Mazos() {
           {error}
         </Alert>
       )}
+
       {notice && (
         <Alert variant="success" dismissible onClose={() => setNotice('')}>
           {notice}
@@ -285,7 +315,8 @@ function Mazos() {
 
       {loading ? (
         <div className="text-center py-5">
-          <Spinner /> <span className="ms-2">Cargando mazos…</span>
+          <Spinner />
+          <span className="ms-2">Cargando mazos…</span>
         </div>
       ) : mazos.length === 0 ? (
         <Card className="p-4 text-center">
@@ -304,18 +335,19 @@ function Mazos() {
                   <Card.Text className="text-muted">
                     {deck.descripcion || 'Sin descripción'}
                   </Card.Text>
-                  <Badge bg="secondary">
-                    {totalCards(deck)} cartas
-                  </Badge>
+                  <Badge bg="secondary">{totalCards(deck)} cartas</Badge>
+
                   {deck.fechaCreacion && (
                     <div className="small text-muted mt-2">
-                      Creado: {new Date(deck.fechaCreacion).toLocaleDateString('es-CL')}
+                      Creado:{' '}
+                      {new Date(deck.fechaCreacion).toLocaleDateString('es-CL')}
                     </div>
                   )}
                 </Card.Body>
+
                 <Card.Footer className="d-flex gap-2 bg-white">
                   <Button size="sm" onClick={() => openDeck(deck)}>
-                    Abrir
+                    Abrir álbum
                   </Button>
                   <Button
                     size="sm"
@@ -338,13 +370,18 @@ function Mazos() {
         </Row>
       )}
 
-      <Modal show={showDeckModal} onHide={() => setShowDeckModal(false)} centered>
+      <Modal
+        show={showDeckModal}
+        onHide={() => setShowDeckModal(false)}
+        centered
+      >
         <Form onSubmit={saveDeck}>
           <Modal.Header closeButton>
             <Modal.Title>
               {editingDeck ? 'Editar mazo' : 'Crear mazo'}
             </Modal.Title>
           </Modal.Header>
+
           <Modal.Body>
             <Form.Group className="mb-3">
               <Form.Label>Nombre del mazo</Form.Label>
@@ -357,6 +394,7 @@ function Mazos() {
                 }
               />
             </Form.Group>
+
             <Form.Group>
               <Form.Label>Descripción (opcional)</Form.Label>
               <Form.Control
@@ -370,6 +408,7 @@ function Mazos() {
               />
             </Form.Group>
           </Modal.Body>
+
           <Modal.Footer>
             <Button
               type="button"
@@ -388,138 +427,172 @@ function Mazos() {
       <Modal
         show={Boolean(selectedDeck)}
         onHide={() => setSelectedDeck(null)}
-        size="lg"
+        size="xl"
         centered
+        scrollable
+        className="album-modal"
       >
         {selectedDeck && (
           <>
-            <Modal.Header closeButton>
-              <Modal.Title>{selectedDeck.nombre}</Modal.Title>
+            <Modal.Header closeButton className="album-modal-header">
+              <div>
+                <div className="album-kicker">MI COLECCIÓN</div>
+                <Modal.Title>{selectedDeck.nombre}</Modal.Title>
+                <div className="small text-muted">
+                  {selectedDeck.descripcion || 'Álbum de cartas Pokémon'}
+                </div>
+              </div>
             </Modal.Header>
+
             <Modal.Body>
-              <p className="text-muted">
-                {selectedDeck.descripcion || 'Sin descripción'}
-              </p>
+              {error && (
+                <Alert variant="danger" dismissible onClose={() => setError('')}>
+                  {error}
+                </Alert>
+              )}
+              {notice && (
+                <Alert
+                  variant="success"
+                  dismissible
+                  onClose={() => setNotice('')}
+                >
+                  {notice}
+                </Alert>
+              )}
 
-              <h2 className="h5">Agregar carta</h2>
-              <Form onSubmit={addCard} className="mb-4">
-                <Row className="g-2 align-items-end">
-                  <Col md={7}>
-                    <Form.Label>Buscar carta del catálogo</Form.Label>
-                    <Form.Control
-                      className="mb-2"
-                      placeholder="Filtrar por nombre…"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                    <Form.Select
-                      required
-                      value={productId}
-                      onChange={(event) => setProductId(event.target.value)}
-                    >
-                      <option value="">Selecciona una carta…</option>
-                      {filteredProducts.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.nombre} — {formatPrice(product.precio)}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Col>
-                  <Col md={2}>
-                    <Form.Label>Cantidad</Form.Label>
-                    <Form.Control
-                      type="number"
-                      min="1"
-                      step="1"
-                      required
-                      value={quantity}
-                      onChange={(event) => setQuantity(event.target.value)}
-                    />
-                  </Col>
-                  <Col md={3}>
-                    <Button
-                      type="submit"
-                      className="w-100"
-                      disabled={saving || !productId}
-                    >
-                      Agregar
-                    </Button>
-                  </Col>
-                </Row>
-              </Form>
+              <div className="album-add-panel">
+                <h2 className="h5">Agregar cartas al álbum</h2>
+                <Form onSubmit={addCard}>
+                  <Row className="g-2 align-items-end">
+                    <Col md={7}>
+                      <Form.Label>Buscar carta</Form.Label>
+                      <Form.Control
+                        className="mb-2"
+                        placeholder="Filtrar por nombre..."
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                      />
+                      <Form.Select
+                        required
+                        value={productId}
+                        onChange={(event) => setProductId(event.target.value)}
+                      >
+                        <option value="">Selecciona una carta...</option>
+                        {filteredProducts.map((product) => (
+                          <option key={product.id} value={product.id}>
+                            {product.nombre} — {formatPrice(product.precio)}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Col>
 
-              <h2 className="h5">Cartas del mazo</h2>
-              {!selectedDeck.cartas?.length ? (
-                <p className="text-muted">Este mazo todavía no tiene cartas.</p>
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  {selectedDeck.cartas.map((card) => (
-                    <Card key={card.productoId}>
-                      <Card.Body className="d-flex align-items-center gap-3 flex-wrap">
-                        {card.imagen && (
-                          <img
-                            src={card.imagen}
-                            alt={card.nombre}
-                            style={{
-                              width: 56,
-                              height: 72,
-                              objectFit: 'contain',
-                            }}
-                          />
-                        )}
-                        <div className="flex-grow-1">
-                          <strong>{card.nombre}</strong>
-                          <div className="small text-muted">
+                    <Col md={2}>
+                      <Form.Label>Cantidad</Form.Label>
+                      <Form.Control
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        value={quantity}
+                        onChange={(event) => setQuantity(event.target.value)}
+                      />
+                    </Col>
+
+                    <Col md={3}>
+                      <Button
+                        type="submit"
+                        className="w-100"
+                        disabled={saving || !productId}
+                      >
+                        {saving ? 'Agregando…' : 'Agregar al álbum'}
+                      </Button>
+                    </Col>
+                  </Row>
+                </Form>
+              </div>
+
+              <div className="album-book">
+                <div className="album-page">
+                  <div className="album-page-heading">
+                    <span>Cartas del mazo</span>
+                    <span>{totalCards(selectedDeck)} cartas</span>
+                  </div>
+
+                  <div className="album-grid">
+                    {albumSlots.map((card, index) =>
+                      card ? (
+                        <article
+                          className="album-slot"
+                          key={card.productoId}
+                        >
+                          <span className="album-quantity">
+                            x{card.cantidad}
+                          </span>
+
+                          <div className="album-image-frame">
+                            {card.imagen ? (
+                              <img src={card.imagen} alt={card.nombre} />
+                            ) : (
+                              <span>Sin imagen</span>
+                            )}
+                          </div>
+
+                          <div className="album-card-name">{card.nombre}</div>
+                          <div className="album-card-price">
                             {formatPrice(card.precio)}
                           </div>
+
+                          <div className="album-card-controls">
+                            <Form.Control
+                              aria-label={`Cantidad de ${card.nombre}`}
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={
+                                quantityEdits[card.productoId] ??
+                                String(card.cantidad)
+                              }
+                              onChange={(event) =>
+                                setQuantityEdits({
+                                  ...quantityEdits,
+                                  [card.productoId]: event.target.value,
+                                })
+                              }
+                            />
+
+                            <Button
+                              size="sm"
+                              variant="outline-primary"
+                              disabled={saving}
+                              onClick={() => updateCardQuantity(card)}
+                            >
+                              Guardar
+                            </Button>
+
+                            <Button
+                              size="sm"
+                              variant="outline-danger"
+                              disabled={saving}
+                              onClick={() => removeCard(card)}
+                            >
+                              Quitar
+                            </Button>
+                          </div>
+                        </article>
+                      ) : (
+                        <div
+                          className="album-slot album-empty"
+                          key={`empty-${index}`}
+                        >
+                          <span className="album-empty-plus">+</span>
+                          <span>Espacio disponible</span>
                         </div>
-                        <Form.Control
-                          aria-label={`Cantidad de ${card.nombre}`}
-                          type="number"
-                          min="1"
-                          step="1"
-                          style={{ width: 90 }}
-                          value={
-                            quantityEdits[card.productoId] ??
-                            String(card.cantidad)
-                          }
-                          onChange={(event) =>
-                            setQuantityEdits({
-                              ...quantityEdits,
-                              [card.productoId]: event.target.value,
-                            })
-                          }
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline-primary"
-                          disabled={saving}
-                          onClick={() => updateCardQuantity(card)}
-                        >
-                          Guardar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline-danger"
-                          disabled={saving}
-                          onClick={() => removeCard(card)}
-                        >
-                          Quitar
-                        </Button>
-                      </Card.Body>
-                    </Card>
-                  ))}
+                      )
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
             </Modal.Body>
-            <Modal.Footer>
-              <Button
-                variant="secondary"
-                onClick={() => setSelectedDeck(null)}
-              >
-                Cerrar
-              </Button>
-            </Modal.Footer>
           </>
         )}
       </Modal>
