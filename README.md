@@ -1,21 +1,47 @@
 # SwamperTCG
 
-Tienda web de cartas Pokémon desarrollada con React y Vite. El frontend consume una API REST desplegada en Render, que utiliza Neon como base de datos.
+Tienda web de cartas Pokémon desarrollada con React y Vite. El frontend consume una API REST desplegada en Render, conectada a una base de datos Neon.
 
 ## Enlaces
 
-- **Tienda:** [https://swamper-tcg-v2.vercel.app/](https://swamper-tcg-react-v2.vercel.app/)
-- **API:** https://swampertcg-backend-1.onrender.com
-- **Documentación de la API:** https://swampertcg-backend-1.onrender.com/swagger-ui/index.html
+- **Tienda:** [swamper-tcg-react-v2.vercel.app](https://swamper-tcg-react-v2.vercel.app/)
+- **API:** [swampertcg-backend-1.onrender.com](https://swampertcg-backend-1.onrender.com)
+- **Documentación de la API:** [Swagger UI](https://swampertcg-backend-1.onrender.com/swagger-ui/index.html)
+- **Repositorio:** [SwamperTCG-REACT-v2](https://github.com/FzbriYke/SwamperTCG-REACT-v2)
 
 ## Funcionalidades
 
-- Catálogo de productos cargado desde el backend, con precio y stock disponibles.
-- Registro e inicio de sesión con JWT y control de acceso según el rol.
+### Catálogo y compras
+
+- Catálogo de cartas cargado desde el backend, con precio e inventario.
+- Búsqueda de cartas y vista de detalles del producto.
 - Carrito de compras y registro de pedidos mediante la API.
-- Gestión de direcciones de despacho asociadas al usuario autenticado.
-- Panel de administración para productos, categorías, imágenes por URL y estados de pedidos.
-- Diseño adaptable a pantallas de escritorio y móviles.
+- Selección de métodos de pago y despacho.
+
+### Cuenta y perfil
+
+- Registro e inicio de sesión con autenticación JWT.
+- Acceso protegido según el rol del usuario.
+- Validaciones en los formularios, incluido el correo electrónico.
+- Administración de direcciones de despacho.
+- Historial de compras con estado de cada pedido.
+- Ventana con el resumen de una compra: fecha, total, dirección y métodos de pago y envío.
+
+### Mazos
+
+- Creación, edición y eliminación de mazos personales.
+- Agregar cartas existentes en el catálogo, cambiar cantidades o quitarlas.
+- Vista de cada mazo como un álbum, con imágenes, cantidades y espacios disponibles.
+- Si se agrega nuevamente una carta que ya está en el mazo, el backend suma la cantidad.
+- El cambio de cantidad reemplaza el valor anterior.
+- Cada usuario puede gestionar únicamente sus propios mazos.
+- Crear o modificar un mazo no descuenta stock.
+
+### Administración
+
+- Gestión de productos, categorías e imágenes mediante URL.
+- Revisión de inventario y actualización del estado de pedidos.
+- Acceso restringido al rol administrador.
 
 ## Tecnologías
 
@@ -23,54 +49,16 @@ Tienda web de cartas Pokémon desarrollada con React y Vite. El frontend consume
 - Vite
 - React Bootstrap
 - React Router
+- React Bootstrap Icons
 - API REST con autenticación JWT
+- Render y Neon para el backend y la base de datos
 
 ## Ejecutar en local
 
-Se requiere Node.js y npm. Desde la carpeta del proyecto, instala las dependencias:
+Se requiere Node.js y npm. Clona el repositorio, instala las dependencias y ejecuta el servidor:
 
 ```bash
+git clone https://github.com/FzbriYke/SwamperTCG-REACT-v2.git
+cd SwamperTCG-REACT-v2
 npm install
-```
-
-La API de producción se usa por defecto. Para configurar otra dirección, crea un archivo `.env.local` junto a `package.json`:
-
-```env
-VITE_API_URL=https://swampertcg-backend-1.onrender.com
-```
-
-Inicia el servidor de desarrollo:
-
-```bash
 npm run dev
-```
-
-Compila para producción:
-
-```bash
-npm run build
-```
-
-## Configuración CORS
-
-El backend debe permitir los orígenes desde donde se usa el frontend. En Render, configura `CORS_ORIGINS` con el dominio de Vercel y el origen local:
-
-```text
-https://swamper-tcg-v2.vercel.app,http://localhost:5173
-```
-
-Si ya existen otros orígenes autorizados, consérvalos al actualizar esta variable.
-
-## Consideraciones
-
-- El catálogo muestra los productos que estén registrados en la base de datos. Actualmente la API devuelve Darkrai; las demás cartas deben cargarse en el backend para que aparezcan.
-- Las imágenes se referencian mediante URLs públicas. El backend no almacena archivos de imagen.
-- Webpay y Mercado Pago aparecen como métodos de pago, pero todavía no procesan cobros reales.
-- El plan gratuito de Render puede demorar en responder después de un período sin actividad.
-- No agregues claves, contraseñas ni secretos del backend al frontend ni a variables `VITE_`.
-
-## Integrantes
-
-- Harold Morales
-- Fabricio Canova
-- Alonso Fuentes
