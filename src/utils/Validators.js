@@ -11,7 +11,7 @@ export const validateName = (name) => {
 export const validateEmail = (email) => {
   const v = email.trim();
   if (!v) return 'El correo es obligatorio.';
-  const correoValido = /^[a-z0-9]+(?:[._%+-][a-z0-9]+)*@(?:gmail\.com|duocuc\.cl|outlook\.com|hotmail\.com)$/i;
+  const correoValido =/^[a-z0-9]+(?:[._%+-][a-z0-9]+)*@(gmail\.com|duocuc\.cl|outlook\.com|hotmail\.com|swampertcg\.cl)$/i;
   if (!correoValido.test(v))
     return 'Ingresa un correo válido (@gmail.com, @duocuc.cl, @outlook.com o @hotmail.com).';
   return '';
